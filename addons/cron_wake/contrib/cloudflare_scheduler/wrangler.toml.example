@@ -1,0 +1,26 @@
+# Copy to wrangler.toml, then set the secrets:
+#   wrangler secret put CRON_WAKE_SECRET   (same value as cron_wake_secret in odoo.conf)
+#   wrangler secret put ODOO_URL           (e.g. https://erp.example.com)
+name = "odoo-cron-wake"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[[durable_objects.bindings]]
+name = "SCHEDULER"
+class_name = "CronWakeScheduler"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CronWakeScheduler"]
+
+[vars]
+# Longest sleep between two wakes, in seconds (heartbeat that heals a lost push).
+MAX_SLEEP = "86400"
+# Shortest sleep after a wake, in seconds (pushes from Odoo are never delayed).
+MIN_DELAY = "60"
+# Accepted clock skew on signed messages, in seconds (match cron_wake_tolerance).
+TOLERANCE = "300"
+# How long to wait for /cron_wake/run, in seconds: a little above Odoo's
+# limit_time_real, so the scheduler does not give up on a wake Odoo still
+# runs. At most 840: an alarm handler may run 15 minutes.
+WAKE_TIMEOUT = "660"
